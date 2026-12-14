@@ -78,7 +78,7 @@
   .step { display: flex; flex-direction: column; gap: 6px; }
   #replay { flex-direction: column; gap: 8px; } #replay .row button { padding: 7px 4px; }
   #rpNote { padding: 8px 10px; border-left: 3px solid var(--gold); background: rgba(255, 255, 255, 0.05); font-size: 13px; min-height: 40px; max-height: 190px; overflow-y: auto; border-radius: 3px; }
-  #rpNote b { color: #ff9a6a; } #rpNote b.good { color: #9ad27a; }
+  #rpNote b { color: #ff9a6a; } #rpNote b.good { color: #9ad27a; } #moves i.good { color: #9ad27a; }
   #rpKeys { max-height: 132px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
   #rpKeys button { text-align: left; font-size: 12.5px; padding: 5px 8px; flex: 0 0 auto; }
   .mv span[data-p] { cursor: pointer; } .mv span.cur { color: var(--gold); font-weight: 700; } .mv span i { font-style: normal; color: #ff9a6a; }
@@ -107,7 +107,7 @@
   <div id="replay" style="display:none">
     <div class="row"><button id="rpFirst" title="To the start">⏮</button><button id="rpPrev" title="Back one move">◀</button><button id="rpPlay">Play</button><button id="rpNext" title="Forward one move">▶</button><button id="rpLast" title="To the end">⏭</button></div>
     <div id="rpNote"></div>
-    <div class="row" id="rpShowRow"><button id="rpShow">Show the better line</button><button id="rpWhy">Show why it fails</button></div>
+    <div class="row" id="rpShowRow"><button id="rpShow">Show the better line</button><button id="rpWhy">Show why it fails</button><button id="rpTry" title="Look for the better move yourself before seeing it">Try it yourself</button></div>
     <canvas id="rpGraph" title="Who stood better through the game. Click to go to that move."></canvas>
     <div id="rpSum" class="small"></div>
     <div id="rpKeys"></div>
@@ -269,6 +269,6 @@
     <div class="row"><button id="histClose">Close</button></div>
   </div>
 </div>
-<script src="game.js?v=202612140501"></script>
+<script src="game.js?v=202612141436"></script>
 </body>
 </html>
