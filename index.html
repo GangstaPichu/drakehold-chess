@@ -57,6 +57,16 @@
   #promo.open { display: flex; } #promo button { font-size: 40px; width: 68px; height: 68px; padding: 0; line-height: 1; }
   textarea, input[type=text] { width: 100%; font: 12px/1.3 Consolas, monospace; color: var(--ink); background: rgba(0, 0, 0, 0.35); border: 1px solid var(--line); border-radius: 4px; padding: 7px 8px; resize: none; }
   input[type=text] { font: inherit; } textarea { height: 58px; word-break: break-all; }
+  #looks .card { width: min(860px, 96vw); gap: 14px; } #lookSide { align-self: center; width: min(420px, 100%); }
+  #lookGrid { display: grid; grid-template-columns: 118px repeat(6, minmax(0, 1fr)); gap: 8px; }
+  #lookGrid button { flex: none; padding: 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; overflow: hidden; transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s; }
+  #lookGrid .army { justify-content: center; gap: 3px; padding: 6px 4px; background: rgba(255, 255, 255, 0.04); } #lookGrid .army b { font-family: Georgia, serif; font-size: 16px; color: var(--gold); letter-spacing: 0.03em; } #lookGrid .army span { font-size: 11px; color: var(--dim); line-height: 1.25; }
+  #lookGrid .army.on { background: rgba(217, 164, 65, 0.16); border-color: var(--gold); color: var(--ink); font-weight: 400; } #lookGrid .army.on span { color: var(--gold); }
+  #lookGrid .tile { aspect-ratio: 5 / 6; background: radial-gradient(ellipse at 50% 68%, #4a4358 0%, #262231 62%, #1b1824 100%); } #lookGrid.dark .tile { background: radial-gradient(ellipse at 50% 68%, #8f8799 0%, #55506a 60%, #383447 100%); }
+  #lookGrid .tile img { width: 100%; flex: 1; min-height: 0; object-fit: contain; display: block; pointer-events: none; filter: drop-shadow(0 5px 5px rgba(0, 0, 0, 0.45)); } #lookGrid .tile span { width: 100%; font-size: 11.5px; padding: 3px 2px 4px; background: rgba(10, 9, 15, 0.62); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #lookGrid .tile:hover { transform: translateY(-2px); border-color: #8d8499; } #lookGrid .tile.on { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 0 14px rgba(217, 164, 65, 0.45); color: var(--ink); font-weight: 400; } #lookGrid .tile.on span { background: var(--gold); color: #1a1408; font-weight: 600; }
+  #looks [data-preset] { display: flex; flex-direction: column; gap: 2px; padding: 9px 10px; } #looks [data-preset] span { font-size: 11.5px; color: var(--dim); }
+  @media (max-width: 640px) { #lookGrid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; } #lookGrid .army { grid-column: 1 / -1; flex-direction: row; gap: 10px; padding: 5px; } #lookGrid .tile span { display: none; } }
   .small { color: var(--dim); font-size: 12.5px; text-align: left !important; } .tight { flex: 0 0 auto; }
   #safety { font-size: 12.5px; color: var(--dim); } #safety b { color: var(--gold); font-family: Consolas, monospace; letter-spacing: 0.08em; font-size: 14px; }
   #offer { padding: 8px 10px; border: 1px solid var(--gold); border-radius: 4px; font-size: 13px; } #offer .row { margin-top: 6px; }
@@ -270,12 +280,10 @@
 <div class="veil" id="looks">
   <div class="card">
     <h1>Piece looks</h1>
-    <p class="small">Choose who stands on each square. Every look takes pieces in its own way. This changes only how the game looks on your screen, never the rules.</p>
+    <p class="small" style="text-align:center !important">Pick a whole army by its name, or any piece on its own. Every look takes pieces in its own way. Only what you see changes, never the rules.</p>
     <div class="row" id="lookSide"><button data-side="w">Ivory</button><button data-side="b">Obsidian</button><button data-side="wb">Both sides</button></div>
-    <div id="lookRows" class="step"></div>
-    <h2>Whole sets</h2>
-    <div class="row"><button data-preset="drake">Drakehold</button><button data-preset="legion">Legion</button><button data-preset="horde">Horde</button></div>
-    <div class="row"><button data-preset="versus">Legion against Horde</button><button data-preset="mix">Surprise me</button></div>
+    <div id="lookGrid"></div>
+    <div class="row"><button data-preset="versus"><b>Legion against Horde</b><span>Ivory knights, Obsidian fiends</span></button><button data-preset="mix"><b>Surprise me</b><span>A different mix every time</span></button></div>
     <div class="row"><button id="looksClose" class="primary">Done</button></div>
   </div>
 </div>
@@ -287,6 +295,6 @@
     <div class="row"><button id="histClose">Close</button></div>
   </div>
 </div>
-<script src="game.js?v=202612141646"></script>
+<script src="game.js?v=202612141717"></script>
 </body>
 </html>
