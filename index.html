@@ -61,7 +61,11 @@
   @keyframes minePulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(217, 164, 65, 0); } 50% { box-shadow: 0 0 0 4px rgba(217, 164, 65, 0.35); } }
   @media (max-width: 760px) { #turn { left: 50%; font-size: 20px; } }
   #update { position: fixed; left: 18px; bottom: 18px; max-width: min(420px, 80vw); padding: 12px 14px; background: rgba(20, 19, 29, 0.97); border: 1px solid var(--gold); border-radius: 6px; z-index: 9; display: none; }
-  #update.open { display: block; } #update .row { margin-top: 8px; }
+  #update.open { display: block; }
+  #ask { position: fixed; right: 18px; bottom: 18px; max-width: min(380px, 84vw); padding: 14px 16px; background: rgba(20, 19, 29, 0.98); border: 1px solid var(--gold); border-radius: 6px; z-index: 9; display: none; box-shadow: 0 6px 30px rgba(0, 0, 0, 0.6); }
+  #ask.open { display: block; } #ask .row { margin-top: 10px; }
+  .friend { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 4px; } .friend .who { flex: 1; min-width: 0; } .friend .who b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .friend button { flex: none; padding: 6px 10px; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #555; margin-right: 6px; } .dot.on { background: #6fe06a; box-shadow: 0 0 6px #6fe06a; } .dot.busy { background: #e0a030; } #update .row { margin-top: 8px; }
   .step { display: flex; flex-direction: column; gap: 6px; }
   #replay { flex-direction: column; gap: 8px; } #replay .row button { padding: 7px 4px; }
   #rpNote { padding: 8px 10px; border-left: 3px solid var(--gold); background: rgba(255, 255, 255, 0.05); font-size: 13px; min-height: 40px; border-radius: 3px; }
@@ -107,6 +111,7 @@
 <div id="promo"></div>
 <div id="note"></div>
 <div id="turn"></div>
+<div id="ask"><b id="askText"></b><div class="row"><button id="askYes" class="primary">Accept</button><button id="askNo">Decline</button></div></div>
 <div id="update"><b>A new version is ready</b><div class="small" id="updText"></div><div class="row"><button id="updNow" class="primary">Update now</button><button id="updLater">Later</button></div></div>
 <div class="veil" id="title">
   <div class="card">
@@ -118,6 +123,7 @@
     <button data-go="ranked">Ranked match</button>
     <button data-go="custom">Custom match</button>
     <button data-go="net">Play a friend online</button>
+    <button id="friendsBtn">Friends</button>
     <button data-go="local">Two players, one board</button>
     <div class="gap"></div>
     <button id="looksBtn">Piece looks</button>
@@ -126,6 +132,20 @@
     <button id="install" style="display:none">Install as an app</button>
     <button id="quit">Quit</button>
     <p class="small" id="version" style="margin-top:6px;opacity:.7"></p>
+  </div>
+</div>
+<div class="veil" id="friends">
+  <div class="card">
+    <h1>Friends</h1>
+    <p class="small">Your friend code. Give it to a friend; they add it here, and you add theirs.</p>
+    <div id="myCode" class="code" style="font-size:20px;letter-spacing:0.1em"></div>
+    <div class="row"><button id="cpCode">Copy my code</button></div>
+    <label class="opt"><span>Your name</span><input type="text" id="fName" maxlength="16" placeholder="shown to friends" style="flex:1.3"></label>
+    <div class="row"><input type="text" id="fCode" maxlength="16" placeholder="A friend's code" spellcheck="false" autocomplete="off" style="flex:1.6;text-transform:uppercase;font:600 14px Consolas,monospace"><button id="fAdd" class="primary">Add</button></div>
+    <p class="small" id="fMsg" style="color:var(--ink)"></p>
+    <div id="fList" class="step"></div>
+    <p class="small">A challenge reaches a friend only while they have the game open. Games against friends are rated. Share your code only with people you trust: anyone who has it can ask you to play.</p>
+    <div class="row"><button id="fRefresh">Check who is on</button><button id="fClose" class="primary">Done</button></div>
   </div>
 </div>
 <div class="veil" id="bye">
@@ -142,7 +162,7 @@
     <div id="rankOpts">
       <p id="rankText"></p>
       <p class="small" id="rankStakes" style="margin-top:8px"></p>
-      <p class="small" style="margin-top:8px">Your rating only moves by playing ranked matches. The opponent is chosen to be near your rating and colours are drawn by lot. Taking a move back makes the game unranked; walking away from it counts as a loss.</p>
+      <p class="small" style="margin-top:8px">Your rating only moves by playing ranked matches and games against friends online. Here the opponent is chosen to be near your rating and colours are drawn by lot. Taking a move back makes the game unranked; walking away from it counts as a loss.</p>
     </div>
     <div id="localOpts">
       <p class="small">Both players share this screen. Not rated.</p>
@@ -177,6 +197,7 @@
           <textarea id="replyOut" readonly placeholder="Your reply code appears here"></textarea>
         </div></details>
       </div>
+      <p class="small" style="margin-top:8px">Games against a friend are rated: the winner takes points from the loser, more if the loser was rated higher.</p>
       <p class="small" id="netMsg" style="margin-top:8px;color:var(--ink)">Your friend needs the game open too. Codes are single use.</p>
       <p class="small">Moves travel directly between you and your friend, encrypted. The invite service only helps you find each other and cannot read what passes through it. Your friend will be able to see your IP address, as with any direct connection, so invite people you trust.</p>
     </div>
@@ -198,7 +219,7 @@
     <p id="endText"></p>
     <p id="endRating" style="color:var(--gold)"></p>
     <div class="row"><button id="look">Look at the board</button><button id="review">Review game</button><button id="again" class="primary">Play again</button></div>
-    <div class="row"><button id="endMenu">Main menu</button></div>
+    <div class="row"><button id="endAdd" style="display:none"></button><button id="endMenu">Main menu</button></div>
   </div>
 </div>
 <div class="veil" id="looks">
@@ -221,6 +242,6 @@
     <div class="row"><button id="histClose">Close</button></div>
   </div>
 </div>
-<script src="game.js?v=202612140318"></script>
+<script src="game.js?v=202612140328"></script>
 </body>
 </html>
