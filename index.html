@@ -25,7 +25,7 @@
   .cap b { font-size: 20px; letter-spacing: -2px; font-weight: 400; flex: 1; overflow: hidden; white-space: nowrap; }
   #capW { color: #55504a; text-shadow: 0 0 1px #ff7a2e; } #capB { color: #f2ecdf; }
   .cap i { font-style: normal; color: var(--gold); min-width: 22px; text-align: right; }
-  #moves { flex: 1; min-height: 60px; overflow-y: auto; padding: 6px 4px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  #moves { flex: 1; min-height: 84px; overflow-y: auto; padding: 6px 4px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
   .mv { display: grid; grid-template-columns: 34px 1fr 1fr; padding: 2px 6px; border-radius: 3px; }
   .mv:nth-child(odd) { background: rgba(255, 255, 255, 0.035); } .mv .no { color: var(--dim); }
   .row { display: flex; gap: 8px; }
@@ -51,6 +51,7 @@
   .card { width: min(430px, 92vw); max-height: 92vh; overflow-y: auto; padding: 24px 26px; background: rgba(20, 19, 29, 0.96); border: 1px solid var(--line); border-radius: 8px; display: flex; flex-direction: column; gap: 12px; }
   .card h1 { margin: 0; font-size: 30px; color: var(--gold); text-align: center; } .card p { margin: 0; color: var(--dim); text-align: center; }
   .card h2 { margin: 6px 0 -4px; font-size: 13px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.12em; }
+  .veil * { scrollbar-width: thin; scrollbar-color: #5a5266 transparent; }
   label.opt { display: flex; align-items: center; gap: 10px; } label.opt span { flex: 1; } input[type=range] { flex: 1.3; accent-color: var(--gold); } input[type=checkbox] { accent-color: var(--gold); width: 17px; height: 17px; }
   #promo { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); display: none; gap: 8px; padding: 12px; background: rgba(20, 19, 29, 0.96); border: 1px solid var(--gold); border-radius: 8px; z-index: 6; }
   #promo.open { display: flex; } #promo button { font-size: 40px; width: 68px; height: 68px; padding: 0; line-height: 1; }
@@ -76,7 +77,9 @@
   .friend { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 4px; } .friend .who { flex: 1; min-width: 0; } .friend .who b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .friend button { flex: none; padding: 6px 10px; }
   .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #555; margin-right: 6px; } .dot.on { background: #6fe06a; box-shadow: 0 0 6px #6fe06a; } .dot.busy { background: #e0a030; } #update .row { margin-top: 8px; }
   .step { display: flex; flex-direction: column; gap: 6px; }
-  #replay { flex-direction: column; gap: 8px; } #replay .row button { padding: 7px 4px; }
+  #replay { flex-direction: column; gap: 8px; flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #5a5266 transparent; } #replay > * { flex: 0 0 auto; }
+  #replay > .row:last-child { position: sticky; bottom: 0; background: #14121b; padding-top: 6px; margin-top: -2px; }      /* the way out stays in reach however much the review has to say */
+  .card h2 .reset { float: right; font: inherit; font-size: 10.5px; letter-spacing: 0.08em; padding: 1px 8px; text-transform: uppercase; } #huePick { flex: 0 0 38px; width: 38px; height: 34px; padding: 2px; background: none; border: 1px solid var(--line); border-radius: 4px; cursor: pointer; } #huePick.on { border-color: var(--gold); } #replay .row button { padding: 7px 4px; }
   #rpNote { padding: 8px 10px; border-left: 3px solid var(--gold); background: rgba(255, 255, 255, 0.05); font-size: 13px; min-height: 40px; max-height: 190px; overflow-y: auto; border-radius: 3px; }
   #rpNote b { color: #ff9a6a; } #rpNote b.good { color: #9ad27a; } #moves i.good { color: #9ad27a; }
   #rpKeys { max-height: 132px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
@@ -195,8 +198,8 @@
       <h2>You play</h2>
       <div class="row" style="margin-top:10px"><button data-set="human" data-v="w">Ivory (first)</button><button data-set="human" data-v="b">Obsidian</button></div>
       <h2 style="margin-top:14px">Computer strength</h2>
-      <label class="opt" style="margin-top:8px"><input type="range" id="elo" min="400" max="1800" step="50"><b id="eloText" style="flex:1;text-align:right;color:var(--gold)"></b></label>
-      <p class="small" style="margin-top:8px">Pick any strength you like. Custom matches never change your rating.</p>
+      <label class="opt" style="margin-top:8px"><input type="range" id="elo" min="400" max="3000" step="50"><b id="eloText" style="flex:1;text-align:right;color:var(--gold)"></b></label>
+      <p class="small" style="margin-top:8px">Pick any strength you like. Past 1800 the computer takes longer over each move. Custom matches never change your rating.</p>
     </div>
     <div id="netOpts">
       <label class="opt" style="margin-top:4px"><span>Your name</span><input type="text" id="name" maxlength="16" placeholder="optional" style="flex:1.3"></label>
@@ -228,14 +231,29 @@
       <p class="small">Moves travel directly between you and your friend, encrypted. The invite service only helps you find each other and cannot read what passes through it. Your friend will be able to see your IP address, as with any direct connection, so invite people you trust.</p>
     </div>
     <div id="secSettings" class="step">
+    <h2>Play <button class="reset" data-reset="play" title="Put this part back as it came">Reset</button></h2>
     <label class="opt"><span>Show where a piece can go</span><input type="checkbox" id="hints"></label>
+    <label class="opt"><span>Always promote to a queen</span><input type="checkbox" id="autoQueen"></label>
+    <label class="opt"><span>Square names round the board</span><input type="checkbox" id="coords"></label>
     <label class="opt"><span>Chime when it is my turn</span><input type="checkbox" id="turnSound"></label>
     <label class="opt"><span>Notify me if I am in another tab</span><input type="checkbox" id="notify"></label>
+    <div class="row"><span style="flex:1.2;align-self:center">Piece movement</span><button data-set="speed" data-v="normal">Normal</button><button data-set="speed" data-v="fast">Fast</button></div>
+    <div class="row"><span style="flex:1.2;align-self:center">Place</span><button data-set="place" data-v="random" title="A different place each game">Random</button><button data-set="place" data-v="hall">Hall</button><button data-set="place" data-v="ruins">Moss</button></div>
+    <div class="row"><span style="flex:1.2"></span><button data-set="place" data-v="sky">Sky</button><button data-set="place" data-v="caldera">Lava</button><button data-set="place" data-v="lair">Lair</button></div>
+    <h2>Highlights <button class="reset" data-reset="highlight" title="Put this part back as it came">Reset</button></h2>
+    <div class="row"><span style="flex:1.2;align-self:center">Colour</span><button data-set="hue" data-v="classic" title="Gold for the chosen piece, green for the last move">Classic</button><button data-set="hue" data-v="#4aa8ff" title="Easier to tell apart for many kinds of colour blindness">Blue</button><button data-set="hue" data-v="#ff5fd2">Pink</button><button data-set="hue" data-v="#ffffff">White</button><input type="color" id="huePick" title="Any colour you like"></div>
+    <label class="opt"><span>Strength</span><input type="range" id="glow" min="0.4" max="2" step="0.1"></label>
+    <h2>Picture <button class="reset" data-reset="picture" title="Put this part back as it came">Reset</button></h2>
     <div class="row"><span style="flex:1.2;align-self:center">Graphics</span><button data-set="gfx" data-v="high">Full</button><button data-set="gfx" data-v="low">Light</button></div>
     <div class="row"><span style="flex:1.2;align-self:center">Frame rate</span><button data-set="fps" data-v="30" title="Easiest on a laptop battery">30</button><button data-set="fps" data-v="60">60</button><button data-set="fps" data-v="max" title="As fast as the screen allows">Max</button></div>
+    <div class="row"><span style="flex:1.2;align-self:center">Sharpness</span><button data-set="res" data-v="auto" title="Lowers itself when frames run long">Auto</button><button data-set="res" data-v="full" title="Always the sharpest picture">Full</button><button data-set="res" data-v="low" title="Fewer pixels, for a slow machine">Saver</button></div>
+    <label class="opt"><span>Reflections in the board</span><input type="checkbox" id="mirror"></label>
+    <label class="opt"><span>Cast shadows</span><input type="checkbox" id="shadows"></label>
+    <h2>Sound <button class="reset" data-reset="sound" title="Put this part back as it came">Reset</button></h2>
     <label class="opt"><span>Pieces and board</span><input type="range" id="sfx" min="0" max="1" step="0.05"></label>
     <label class="opt"><span>Music</span><input type="range" id="music" min="0" max="1" step="0.05"></label>
     <label class="opt"><span>Brazier crackle</span><input type="range" id="amb" min="0" max="1" step="0.05"></label>
+    <label class="opt"><span>Silent when the game is not in front</span><input type="checkbox" id="focusMute"></label>
     </div>
     <div class="row" style="margin-top:6px"><button id="back">Back</button><button id="leave">Leave online game</button><button id="start" class="primary">Start game</button></div>
   </div>
@@ -269,6 +287,6 @@
     <div class="row"><button id="histClose">Close</button></div>
   </div>
 </div>
-<script src="game.js?v=202612141612"></script>
+<script src="game.js?v=202612141646"></script>
 </body>
 </html>
