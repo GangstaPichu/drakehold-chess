@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Drakehold Chess</title>
+<!-- The page may run only its own script, and may talk only to its own site and the three invite relays. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 wss://test.mosquitto.org:8081; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#0b0b12">
@@ -37,6 +40,12 @@
   #title h1 { font-size: 46px; line-height: 1.05; text-align: left; letter-spacing: 0.02em; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.8); } #title p { text-align: left; }
   #title button { text-align: left; padding: 11px 16px; font-size: 15.5px; background: rgba(20, 19, 29, 0.78); } #title button.primary { background: var(--gold); } #title button:hover { transform: translateX(4px); } #title button { transition: transform 0.12s; }
   #title .gap { height: 6px; }
+  #title .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; } #title .tiles button { padding: 13px 14px 12px; } #title .tiles b { display: block; font-size: 16.5px; color: var(--gold); } #title .tiles span { display: block; font-size: 12px; color: var(--dim); margin-top: 3px; }
+  #title .minor { display: flex; gap: 8px; } #title .minor button { flex: 1; text-align: center; padding: 9px 4px; font-size: 13.5px; }
+  #title button:hover { transform: translateY(-2px) !important; }
+  .clk { text-decoration: none; font: 600 15px Consolas, monospace; padding: 2px 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.07); color: var(--ink); min-width: 52px; text-align: center; } .clk.run { background: var(--gold); color: #14131d; } .clk.low { color: #ff6a4a; } .clk.run.low { background: #c8402a; color: #fff; }
+  #rpGraph { width: 100%; height: 56px; border-radius: 3px; cursor: pointer; display: none; }
+  #fTerms { padding: 10px; border: 1px solid var(--gold); border-radius: 5px; }
   body.at-title #side { display: none; }
   @media (max-width: 760px) { #title { padding-left: 0; justify-content: center; background: rgba(5, 6, 12, 0.78); } }
   .card { width: min(430px, 92vw); max-height: 92vh; overflow-y: auto; padding: 24px 26px; background: rgba(20, 19, 29, 0.96); border: 1px solid var(--line); border-radius: 8px; display: flex; flex-direction: column; gap: 12px; }
@@ -68,7 +77,7 @@
   .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #555; margin-right: 6px; } .dot.on { background: #6fe06a; box-shadow: 0 0 6px #6fe06a; } .dot.busy { background: #e0a030; } #update .row { margin-top: 8px; }
   .step { display: flex; flex-direction: column; gap: 6px; }
   #replay { flex-direction: column; gap: 8px; } #replay .row button { padding: 7px 4px; }
-  #rpNote { padding: 8px 10px; border-left: 3px solid var(--gold); background: rgba(255, 255, 255, 0.05); font-size: 13px; min-height: 40px; border-radius: 3px; }
+  #rpNote { padding: 8px 10px; border-left: 3px solid var(--gold); background: rgba(255, 255, 255, 0.05); font-size: 13px; min-height: 40px; max-height: 190px; overflow-y: auto; border-radius: 3px; }
   #rpNote b { color: #ff9a6a; } #rpNote b.good { color: #9ad27a; }
   #rpKeys { max-height: 132px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
   #rpKeys button { text-align: left; font-size: 12.5px; padding: 5px 8px; flex: 0 0 auto; }
@@ -92,13 +101,14 @@
   <div id="you">Your rating <b id="youRating"></b></div>
   <div id="safety" title="Both players see a safety code. If yours and your friend's are the same, nobody is sitting in between.">Safety code <b id="safetyCode"></b><br>Check it matches your friend's.</div>
   <div id="offer" style="display:none">Your friend offers a draw.<div class="row"><button id="drawYes">Accept</button><button id="drawNo">Decline</button></div></div>
-  <div class="cap" title="Pieces Ivory has taken"><span>Ivory</span><b id="capW"></b><i id="leadW"></i></div>
-  <div class="cap" title="Pieces Obsidian has taken"><span>Obsidian</span><b id="capB"></b><i id="leadB"></i></div>
+  <div class="cap" title="Pieces Ivory has taken"><span>Ivory</span><b id="capW"></b><i id="leadW"></i><u id="clkW" class="clk" style="display:none"></u></div>
+  <div class="cap" title="Pieces Obsidian has taken"><span>Obsidian</span><b id="capB"></b><i id="leadB"></i><u id="clkB" class="clk" style="display:none"></u></div>
   <div id="moves"></div>
   <div id="replay" style="display:none">
     <div class="row"><button id="rpFirst" title="To the start">⏮</button><button id="rpPrev" title="Back one move">◀</button><button id="rpPlay">Play</button><button id="rpNext" title="Forward one move">▶</button><button id="rpLast" title="To the end">⏭</button></div>
     <div id="rpNote"></div>
-    <div class="row" id="rpShowRow"><button id="rpShow">Show me the better line</button></div>
+    <div class="row" id="rpShowRow"><button id="rpShow">Show the better line</button><button id="rpWhy">Show why it fails</button></div>
+    <canvas id="rpGraph" title="Who stood better through the game. Click to go to that move."></canvas>
     <div id="rpSum" class="small"></div>
     <div id="rpKeys"></div>
     <div class="row"><button id="rpExit" class="primary">Leave replay</button></div>
@@ -111,7 +121,7 @@
 <div id="promo"></div>
 <div id="note"></div>
 <div id="turn"></div>
-<div id="ask"><b id="askText"></b><div class="row"><button id="askYes" class="primary">Accept</button><button id="askNo">Decline</button></div></div>
+<div id="ask"><b id="askText"></b><div class="row"><button id="askYes" class="primary">Accept</button><button id="askNo">Decline</button><button id="askBlock" style="display:none">Block</button></div></div>
 <div id="update"><b>A new version is ready</b><div class="small" id="updText"></div><div class="row"><button id="updNow" class="primary">Update now</button><button id="updLater">Later</button></div></div>
 <div class="veil" id="title">
   <div class="card">
@@ -120,17 +130,14 @@
     <p id="rateText" style="color:var(--gold)"></p>
     <div class="gap"></div>
     <button id="resume" class="primary">Continue game</button>
-    <button data-go="ranked">Ranked match</button>
-    <button data-go="custom">Custom match</button>
-    <button data-go="net">Play a friend online</button>
-    <button id="friendsBtn">Friends</button>
-    <button data-go="local">Two players, one board</button>
-    <div class="gap"></div>
-    <button id="looksBtn">Piece looks</button>
-    <button id="histBtn">Past games and review</button>
-    <button data-go="settings">Settings</button>
+    <div class="tiles">
+      <button data-go="ranked"><b>Ranked</b><span>On the clock, for rating</span></button>
+      <button data-go="custom"><b>Custom</b><span>Your rules against the computer</span></button>
+      <button id="friendsBtn"><b>Friends</b><span>Challenge or invite online</span></button>
+      <button data-go="local"><b>Same screen</b><span>Two players, one board</span></button>
+    </div>
+    <div class="minor"><button id="looksBtn">Looks</button><button id="histBtn">Replays</button><button data-go="settings">Settings</button><button id="quit">Quit</button></div>
     <button id="install" style="display:none">Install as an app</button>
-    <button id="quit">Quit</button>
     <p class="small" id="version" style="margin-top:6px;opacity:.7"></p>
   </div>
 </div>
@@ -139,12 +146,22 @@
     <h1>Friends</h1>
     <p class="small">Your friend code. Give it to a friend; they add it here, and you add theirs.</p>
     <div id="myCode" class="code" style="font-size:20px;letter-spacing:0.1em"></div>
-    <div class="row"><button id="cpCode">Copy my code</button></div>
+    <div class="row"><button id="cpCode">Copy my code</button><button id="newCode" class="tight" title="Replace your code. Friends on your list are carried over; the old code stops working for everyone else.">New code</button></div>
     <label class="opt"><span>Your name</span><input type="text" id="fName" maxlength="16" placeholder="shown to friends" style="flex:1.3"></label>
     <div class="row"><input type="text" id="fCode" maxlength="16" placeholder="A friend's code" spellcheck="false" autocomplete="off" style="flex:1.6;text-transform:uppercase;font:600 14px Consolas,monospace"><button id="fAdd" class="primary">Add</button></div>
     <p class="small" id="fMsg" style="color:var(--ink)"></p>
     <div id="fList" class="step"></div>
-    <p class="small">A challenge reaches a friend only while they have the game open. Games against friends are rated. Share your code only with people you trust: anyone who has it can ask you to play.</p>
+    <div id="fBlocked" class="step"></div>
+    <div id="fTerms" class="step" style="display:none">
+        <div class="row"><button data-set="netKind" data-v="rated">Rated</button><button data-set="netKind" data-v="custom">Custom</button></div>
+        <div class="row k-rated"><button data-set="netTime" data-v="5+0">5 min</button><button data-set="netTime" data-v="10+0">10 min</button><button data-set="netTime" data-v="15+10">15 min + 10 s</button></div>
+        <div class="row k-custom"><button data-set="netCTime" data-v="none">No clock</button><button data-set="netCTime" data-v="3+2">3 + 2</button><button data-set="netCTime" data-v="10+0">10 min</button><button data-set="netCTime" data-v="30+0">30 min</button></div>
+        <div class="row k-custom"><button data-set="hostColor" data-v="w">I play Ivory</button><button data-set="hostColor" data-v="b">Obsidian</button><button data-set="hostColor" data-v="r">Random</button></div>
+        <p class="small termsText"></p>
+        <div class="row"><button id="fSend" class="primary">Send challenge</button><button id="fNo" class="tight">Cancel</button></div>
+    </div>
+    <p class="small">A challenge reaches a friend only while they have the game open. You choose the terms each time you challenge. Share your code only with people you trust: anyone who has it can ask you to play.</p>
+    <div class="row"><button data-go="net">Play by invite code instead</button></div>
     <div class="row"><button id="fRefresh">Check who is on</button><button id="fClose" class="primary">Done</button></div>
   </div>
 </div>
@@ -161,14 +178,20 @@
     <p class="small" id="forfeit" style="color:#ff9a6a">A ranked game is in progress. Starting a new game counts it as a loss.</p>
     <div id="rankOpts">
       <p id="rankText"></p>
+      <h2>Clock</h2>
+      <div class="row" style="margin-top:8px"><button data-set="rankTime" data-v="5+0">5 min</button><button data-set="rankTime" data-v="10+0">10 min</button><button data-set="rankTime" data-v="15+10">15 min + 10 s</button></div>
       <p class="small" id="rankStakes" style="margin-top:8px"></p>
-      <p class="small" style="margin-top:8px">Your rating only moves by playing ranked matches and games against friends online. Here the opponent is chosen to be near your rating and colours are drawn by lot. Taking a move back makes the game unranked; walking away from it counts as a loss.</p>
+      <p class="small" style="margin-top:8px">Your rating only moves by playing ranked matches and games against friends online. A ranked game is always on the clock: run out of time and you lose. The opponent is chosen to be near your rating and colours are drawn by lot. Taking a move back makes the game unranked; walking away from it counts as a loss.</p>
     </div>
     <div id="localOpts">
       <p class="small">Both players share this screen. Not rated.</p>
       <label class="opt" id="flipOpt" style="margin-top:8px"><span>Turn the board each move</span><input type="checkbox" id="autoFlip"></label>
+      <h2>Clock</h2>
+      <div class="row" style="margin-top:8px"><button data-set="time" data-v="none">None</button><button data-set="time" data-v="5+0">5 min</button><button data-set="time" data-v="10+0">10 min</button><button data-set="time" data-v="30+0">30 min</button></div>
     </div>
     <div id="aiOpts">
+      <h2>Clock</h2>
+      <div class="row" style="margin:8px 0 6px"><button data-set="time" data-v="none">None</button><button data-set="time" data-v="5+0">5 min</button><button data-set="time" data-v="10+0">10 min</button><button data-set="time" data-v="30+0">30 min</button></div>
       <h2>You play</h2>
       <div class="row" style="margin-top:10px"><button data-set="human" data-v="w">Ivory (first)</button><button data-set="human" data-v="b">Obsidian</button></div>
       <h2 style="margin-top:14px">Computer strength</h2>
@@ -179,7 +202,11 @@
       <label class="opt" style="margin-top:4px"><span>Your name</span><input type="text" id="name" maxlength="16" placeholder="optional" style="flex:1.3"></label>
       <div class="row" style="margin-top:10px"><button data-tab="tabHost" class="on">Invite a friend</button><button data-tab="tabJoin">I have an invite</button></div>
       <div id="tabHost" class="step" style="margin-top:10px">
-        <div class="row"><button data-set="hostColor" data-v="w">I play Ivory</button><button data-set="hostColor" data-v="b">Obsidian</button><button data-set="hostColor" data-v="r">Random</button></div>
+        <div class="row"><button data-set="netKind" data-v="rated">Rated</button><button data-set="netKind" data-v="custom">Custom</button></div>
+        <div class="row k-rated"><button data-set="netTime" data-v="5+0">5 min</button><button data-set="netTime" data-v="10+0">10 min</button><button data-set="netTime" data-v="15+10">15 min + 10 s</button></div>
+        <div class="row k-custom"><button data-set="netCTime" data-v="none">No clock</button><button data-set="netCTime" data-v="3+2">3 + 2</button><button data-set="netCTime" data-v="10+0">10 min</button><button data-set="netCTime" data-v="30+0">30 min</button></div>
+        <div class="row k-custom"><button data-set="hostColor" data-v="w">I play Ivory</button><button data-set="hostColor" data-v="b">Obsidian</button><button data-set="hostColor" data-v="r">Random</button></div>
+        <p class="small termsText"></p>
         <div class="row"><button id="mkShort" class="primary">Make invite code</button><button id="cpShort" class="tight">Copy</button></div>
         <div id="shortCode" class="code">····-····</div>
         <details><summary>Without the invite service: swap long codes</summary><div class="step" style="margin-top:8px">
@@ -197,7 +224,6 @@
           <textarea id="replyOut" readonly placeholder="Your reply code appears here"></textarea>
         </div></details>
       </div>
-      <p class="small" style="margin-top:8px">Games against a friend are rated: the winner takes points from the loser, more if the loser was rated higher.</p>
       <p class="small" id="netMsg" style="margin-top:8px;color:var(--ink)">Your friend needs the game open too. Codes are single use.</p>
       <p class="small">Moves travel directly between you and your friend, encrypted. The invite service only helps you find each other and cannot read what passes through it. Your friend will be able to see your IP address, as with any direct connection, so invite people you trust.</p>
     </div>
@@ -206,6 +232,7 @@
     <label class="opt"><span>Chime when it is my turn</span><input type="checkbox" id="turnSound"></label>
     <label class="opt"><span>Notify me if I am in another tab</span><input type="checkbox" id="notify"></label>
     <div class="row"><span style="flex:1.2;align-self:center">Graphics</span><button data-set="gfx" data-v="high">Full</button><button data-set="gfx" data-v="low">Light</button></div>
+    <div class="row"><span style="flex:1.2;align-self:center">Frame rate</span><button data-set="fps" data-v="30" title="Easiest on a laptop battery">30</button><button data-set="fps" data-v="60">60</button><button data-set="fps" data-v="max" title="As fast as the screen allows">Max</button></div>
     <label class="opt"><span>Pieces and board</span><input type="range" id="sfx" min="0" max="1" step="0.05"></label>
     <label class="opt"><span>Music</span><input type="range" id="music" min="0" max="1" step="0.05"></label>
     <label class="opt"><span>Brazier crackle</span><input type="range" id="amb" min="0" max="1" step="0.05"></label>
@@ -242,6 +269,6 @@
     <div class="row"><button id="histClose">Close</button></div>
   </div>
 </div>
-<script src="game.js?v=202612140328"></script>
+<script src="game.js?v=202612140501"></script>
 </body>
 </html>
