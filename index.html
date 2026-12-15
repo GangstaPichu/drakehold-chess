@@ -2,10 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
 <title>Drakehold Chess</title>
-<!-- The page may run only its own script, and may talk only to its own site and the three invite relays. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 wss://test.mosquitto.org:8081; object-src 'none'; base-uri 'none'; form-action 'none'">
+<!-- The page may run only its own script, and may talk only to its own site, the ladder service and the three invite relays. (127.0.0.1 is for testing on a developer's machine and is taken out of the published page.) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://drakehold-ladder.gpgicorp.workers.dev wss://drakehold-ladder.gpgicorp.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -13,7 +14,7 @@
 <style>
   :root { --ink: #efe6d2; --dim: #a79f8e; --gold: #d9a441; --panel: rgba(18, 17, 26, 0.78); --line: rgba(217, 164, 65, 0.28); }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: radial-gradient(ellipse at 50% 35%, #24304f 0%, #121728 45%, #07080f 100%); color: var(--ink); font: 15px/1.4 "Segoe UI", system-ui, sans-serif; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: radial-gradient(ellipse at 50% 35%, #24304f 0%, #121728 45%, #07080f 100%); color: var(--ink); font: 15px/1.4 "Segoe UI", system-ui, sans-serif; }
   h1, h2, .serif { font-family: Georgia, "Times New Roman", serif; font-weight: 600; letter-spacing: 0.04em; }
   #view { position: fixed; left: 0; top: 0; width: calc(100% - 302px); height: 100%; display: block; touch-action: none; }
   #side { position: fixed; top: 16px; right: 16px; bottom: 16px; width: 270px; display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; backdrop-filter: blur(8px); }
@@ -41,14 +42,14 @@
   #title button { text-align: left; padding: 11px 16px; font-size: 15.5px; background: rgba(20, 19, 29, 0.78); } #title button.primary { background: var(--gold); } #title button:hover { transform: translateX(4px); } #title button { transition: transform 0.12s; }
   #title .gap { height: 6px; }
   #title .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; } #title .tiles button { padding: 13px 14px 12px; } #title .tiles b { display: block; font-size: 16.5px; color: var(--gold); } #title .tiles span { display: block; font-size: 12px; color: var(--dim); margin-top: 3px; }
-  #title .minor { display: flex; gap: 8px; } #title .minor button { flex: 1; text-align: center; padding: 9px 4px; font-size: 13.5px; }
+  #title .minor { display: flex; flex-wrap: wrap; gap: 8px; } #title .minor #featsBtn { flex: 1 1 100%; color: var(--gold); } #title .minor button { flex: 1; text-align: center; padding: 9px 4px; font-size: 13.5px; }
   #title button:hover { transform: translateY(-2px) !important; }
   .clk { text-decoration: none; font: 600 15px Consolas, monospace; padding: 2px 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.07); color: var(--ink); min-width: 52px; text-align: center; } .clk.run { background: var(--gold); color: #14131d; } .clk.low { color: #ff6a4a; } .clk.run.low { background: #c8402a; color: #fff; }
   #rpGraph { width: 100%; height: 56px; border-radius: 3px; cursor: pointer; display: none; }
   #fTerms { padding: 10px; border: 1px solid var(--gold); border-radius: 5px; }
   body.at-title #side { display: none; }
   @media (max-width: 760px) { #title { padding-left: 0; justify-content: center; background: rgba(5, 6, 12, 0.78); } }
-  .card { width: min(430px, 92vw); max-height: 92vh; overflow-y: auto; padding: 24px 26px; background: rgba(20, 19, 29, 0.96); border: 1px solid var(--line); border-radius: 8px; display: flex; flex-direction: column; gap: 12px; }
+  .card { width: min(430px, 92vw); max-height: 92vh; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; padding: 24px 26px; background: rgba(20, 19, 29, 0.96); border: 1px solid var(--line); border-radius: 8px; display: flex; flex-direction: column; gap: 12px; }
   .card h1 { margin: 0; font-size: 30px; color: var(--gold); text-align: center; } .card p { margin: 0; color: var(--dim); text-align: center; }
   .card h2 { margin: 6px 0 -4px; font-size: 13px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.12em; }
   .veil * { scrollbar-width: thin; scrollbar-color: #5a5266 transparent; }
@@ -67,6 +68,18 @@
   #lookGrid .tile:hover { transform: translateY(-2px); border-color: #8d8499; } #lookGrid .tile.on { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 0 14px rgba(217, 164, 65, 0.45); color: var(--ink); font-weight: 400; } #lookGrid .tile.on span { background: var(--gold); color: #1a1408; font-weight: 600; }
   #looks [data-preset] { display: flex; flex-direction: column; gap: 2px; padding: 9px 10px; } #looks [data-preset] span { font-size: 11.5px; color: var(--dim); }
   @media (max-width: 640px) { #lookGrid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; } #lookGrid .army { grid-column: 1 / -1; flex-direction: row; gap: 10px; padding: 5px; } #lookGrid .tile span { display: none; } }
+  #feats .card { width: min(780px, 96vw); } #featCount { color: var(--gold) !important; font-size: 15px; }
+  #feats .bar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; flex: 0 0 auto; } #feats .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #9a6f1e, #ffe08a); transition: width 0.5s; }
+  #featGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 8px; }
+  .feat { display: flex; gap: 11px; align-items: center; padding: 9px 11px; border: 1px solid var(--line); border-radius: 6px; background: rgba(255, 255, 255, 0.03); }
+  .feat .g { flex: 0 0 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 21px; font-style: normal; border: 1px solid var(--line); color: #6f6880; background: rgba(0, 0, 0, 0.25); }
+  .feat div { flex: 1; min-width: 0; } .feat b { display: block; font-size: 14px; color: #9c95aa; } .feat span { display: block; font-size: 12px; color: #8a8398; line-height: 1.3; margin-top: 1px; } .feat small { display: block; font-size: 11px; color: #7d768c; margin-top: 3px; }
+  .feat .pb { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.1); margin-top: 6px; overflow: hidden; } .feat .pb i { display: block; height: 100%; background: var(--gold); }
+  .feat.got { border-color: var(--gold); background: rgba(217, 164, 65, 0.1); } .feat.got b { color: var(--ink); } .feat.got span { color: var(--dim); } .feat.got small { color: var(--gold); }
+  .feat.got .g, #featG { color: #1a1408; background: radial-gradient(circle at 35% 30%, #fff0bd, #d9a441 58%, #96691a); border-color: #ffe08a; box-shadow: 0 0 10px rgba(217, 164, 65, 0.5); }
+  #feat { position: fixed; left: 50%; bottom: 28px; z-index: 9; display: flex; gap: 13px; align-items: center; padding: 10px 22px 10px 11px; max-width: 92vw; background: rgba(20, 19, 29, 0.97); border: 1px solid var(--gold); border-radius: 44px; box-shadow: 0 0 26px rgba(217, 164, 65, 0.4), 0 8px 24px rgba(0, 0, 0, 0.5); pointer-events: none; opacity: 0; transform: translate(-50%, 150%); transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.15), opacity 0.3s; }
+  #feat.show { opacity: 1; transform: translate(-50%, 0); }
+  #featG { flex: 0 0 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 25px; border: 1px solid; } #feat small { display: block; font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); } #feat b { display: block; font-size: 16px; font-family: Georgia, serif; } #feat span span { display: block; font-size: 12.5px; color: var(--dim); }
   .small { color: var(--dim); font-size: 12.5px; text-align: left !important; } .tight { flex: 0 0 auto; }
   #safety { font-size: 12.5px; color: var(--dim); } #safety b { color: var(--gold); font-family: Consolas, monospace; letter-spacing: 0.08em; font-size: 14px; }
   #offer { padding: 8px 10px; border: 1px solid var(--gold); border-radius: 4px; font-size: 13px; } #offer .row { margin-top: 6px; }
@@ -85,6 +98,12 @@
   #ask { position: fixed; right: 18px; bottom: 18px; max-width: min(380px, 84vw); padding: 14px 16px; background: rgba(20, 19, 29, 0.98); border: 1px solid var(--gold); border-radius: 6px; z-index: 9; display: none; box-shadow: 0 6px 30px rgba(0, 0, 0, 0.6); }
   #ask.open { display: block; } #ask .row { margin-top: 10px; }
   .friend { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 4px; } .friend .who { flex: 1; min-width: 0; } .friend .who b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .friend button { flex: none; padding: 6px 10px; }
+  .fh { font: 600 11px/1 inherit; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); opacity: .85; margin: 14px 0 6px; text-align: left; display: flex; align-items: center; gap: 8px; } .fh::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+  .friend { flex-wrap: wrap; } .friend.pin { border-color: var(--gold); } .friend.live { background: rgba(111,224,106,.05); } .friend .av { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font: 700 15px Georgia, serif; color: #14110d; position: relative; } .friend .av .dot { position: absolute; right: -2px; bottom: -2px; margin: 0; width: 10px; height: 10px; border: 2px solid #1a1612; }
+  .friend .who span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .friend .who .rec { color: var(--gold); opacity: .8; white-space: normal; } .friend .acts { display: flex; gap: 6px; flex-wrap: wrap; width: 100%; } .friend .acts button { flex: 1 1 auto; } .friend input { flex: 1; min-width: 0; } #fTerms { padding: 8px 9px; border: 1px solid var(--gold); border-radius: 4px; }
+  .friend .rk { flex: none; width: 26px; text-align: center; color: var(--dim); font: 600 13px Georgia, serif; } .friend .rt { flex: none; color: var(--gold); font: 700 15px Georgia, serif; }
+  #padHint { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); display: none; padding: 6px 14px; border-radius: 16px; background: rgba(12, 11, 18, 0.78); border: 1px solid var(--line); color: var(--dim); font-size: 12.5px; white-space: pre; pointer-events: none; z-index: 60; } body.pad #padHint.open { display: block; }
+  body.pad button:focus, body.pad input:focus, body.pad select:focus, body.pad summary:focus, body.pad textarea:focus { outline: 2px solid var(--gold); outline-offset: 2px; box-shadow: 0 0 14px rgba(255, 215, 120, 0.45); }
   .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #555; margin-right: 6px; } .dot.on { background: #6fe06a; box-shadow: 0 0 6px #6fe06a; } .dot.busy { background: #e0a030; } #update .row { margin-top: 8px; }
   .step { display: flex; flex-direction: column; gap: 6px; }
   #replay { flex-direction: column; gap: 8px; flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #5a5266 transparent; } #replay > * { flex: 0 0 auto; }
@@ -101,8 +120,22 @@
   details summary { cursor: pointer; color: var(--dim); font-size: 12.5px; }
   @media (max-width: 760px) {
     #note { left: 50%; }
-    #view { width: 100%; height: 66vh; } #side { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 34vh; padding: 10px 12px; gap: 6px; } #side h1, #sub, .hint { display: none; } #moves { min-height: 34px; }
+    #view { width: 100%; height: 66vh; height: 66dvh; } #side { top: auto; left: calc(8px + env(safe-area-inset-left)); right: calc(8px + env(safe-area-inset-right)); bottom: calc(8px + env(safe-area-inset-bottom)); width: auto; max-height: calc(34vh - 8px - env(safe-area-inset-bottom)); max-height: calc(34dvh - 8px - env(safe-area-inset-bottom)); padding: 10px 12px; gap: 6px; } #side h1, #sub, .hint { display: none; } #moves { min-height: 34px; }
   }
+  /* a phone held sideways: the board takes the height, the panel slims down beside it */
+  @media (max-height: 520px) and (min-width: 761px) {
+    #view { width: calc(100% - 232px - env(safe-area-inset-right)); } #note, #turn { left: calc(50% - 116px); } #turn { font-size: 20px; top: 12%; }
+    #side { top: 6px; bottom: 6px; right: calc(6px + env(safe-area-inset-right)); width: 220px; padding: 8px 10px; gap: 5px; } #side h1, #sub, .hint { display: none; } #moves { min-height: 30px; }
+    #title { padding-left: calc(4vw + env(safe-area-inset-left)); align-items: flex-start; overflow-y: auto; } #title h1 { font-size: 28px; } .card { padding: 14px 16px; gap: 8px; } .card h1 { font-size: 22px; }
+  }
+  /* fingers: bigger buttons, no accidental zoom or text selection, and text big enough that typing does not zoom the page */
+  @media (pointer: coarse) {
+    body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } input, textarea, .code, #moves { -webkit-user-select: text; user-select: text; }
+    button, summary, select, label { touch-action: manipulation; } button { min-height: 42px; } .card h2 .reset { min-height: 0; }
+    input[type=text], textarea, select { font-size: 16px; } input[type=range] { min-height: 30px; }
+    .hint .mouse { display: none; } .hint .touch { display: inline !important; }
+  }
+  .hint .touch { display: none; }
 </style>
 </head>
 <body>
@@ -129,10 +162,12 @@
   <div class="row" id="liveRow"><button id="undo">Undo</button><button id="flip">Flip view</button></div>
   <div class="row" id="playRow"><button id="drawBtn">Offer draw</button><button id="resign">Resign</button></div>
   <div class="row" id="menuRow"><button id="menuBtn">Main menu</button></div>
-  <div class="hint">Click a piece, then a marked square. Drag to turn the board, scroll to zoom.</div>
+  <div class="hint"><span class="mouse">Click a piece, then a marked square. Drag to turn the board, scroll to zoom.</span><span class="touch">Tap a piece, then a marked square. Drag to turn the board, pinch to zoom.</span></div>
 </aside>
 <div id="promo"></div>
+<div id="padHint"></div>
 <div id="note"></div>
+<div id="feat" role="status"><span id="featG"></span><span><small>Achievement earned</small><b id="featName"></b><span id="featText"></span></span></div>
 <div id="turn"></div>
 <div id="ask"><b id="askText"></b><div class="row"><button id="askYes" class="primary">Accept</button><button id="askNo">Decline</button><button id="askBlock" style="display:none">Block</button></div></div>
 <div id="update"><b>A new version is ready</b><div class="small" id="updText"></div><div class="row"><button id="updNow" class="primary">Update now</button><button id="updLater">Later</button></div></div>
@@ -146,25 +181,52 @@
     <div class="tiles">
       <button data-go="ranked"><b>Ranked</b><span>On the clock, for rating</span></button>
       <button data-go="custom"><b>Custom</b><span>Your rules against the computer</span></button>
-      <button id="friendsBtn"><b>Friends</b><span>Challenge or invite online</span></button>
+      <button id="friendsBtn"><b>Friends</b><span id="friendsSub">Challenge or invite online</span></button>
       <button data-go="local"><b>Same screen</b><span>Two players, one board</span></button>
+      <button id="ladderBtn" style="grid-column:1/-1"><b>Ladder</b><span>Quick match against players near your rating</span></button>
     </div>
-    <div class="minor"><button id="looksBtn">Looks</button><button id="histBtn">Replays</button><button data-go="settings">Settings</button><button id="quit">Quit</button></div>
+    <div class="minor"><button id="looksBtn">Looks</button><button id="histBtn">Replays</button><button data-go="settings">Settings</button><button id="quit">Quit</button><button id="featsBtn">Achievements</button></div>
     <button id="install" style="display:none">Install as an app</button>
     <p class="small" id="version" style="margin-top:6px;opacity:.7"></p>
+  </div>
+</div>
+<div class="veil" id="ladder">
+  <div class="card">
+    <h1>Ladder</h1>
+    <p class="small" style="text-align:center !important">Play someone near your rating, right now. The ladder checks every result and keeps the ratings, so nobody can make theirs up.</p>
+    <div id="ladJoin" class="step">
+      <label class="opt"><span>Your ladder name</span><input type="text" id="ladName" maxlength="16" placeholder="3 to 16 letters" style="flex:1.3" autocomplete="off" spellcheck="false"></label>
+      <div class="row"><button id="ladJoinBtn" class="primary">Join the ladder</button></div>
+      <p class="small" id="ladTerms">Joining makes a key on this device that proves you are you. No email or password is asked for. The ladder stores your name, your rating and your ladder games, and anyone can see them on the board below. Ladder games pass through the ladder service and never connect you straight to your opponent, so they cannot see your IP address. Clearing this browser's data loses your place on the ladder.</p>
+    </div>
+    <div id="ladHome" class="step" style="display:none">
+      <p id="ladMe" style="color:var(--gold);margin:4px 0"></p>
+      <div class="row"><button data-lt="5+0">5 min</button><button data-lt="10+0">10 min</button><button data-lt="15+10">15 min + 10 s</button></div>
+      <div class="row"><button id="ladFind" class="primary">Find a game</button></div>
+    </div>
+    <p class="small" id="ladMsg" style="color:var(--ink)"></p>
+    <div class="fh">Top players</div>
+    <div id="ladTop" class="step"></div>
+    <p class="small">A ladder game is always on the clock. Leaving a game, or closing the page during one, loses it. A new rating moves in big steps for its first ten games and is marked with a ?; after ten games you get a rank.</p>
+    <div class="row"><button id="ladRename" class="tight" style="display:none">Change name</button><button id="ladClose" class="primary">Done</button></div>
   </div>
 </div>
 <div class="veil" id="friends">
   <div class="card">
     <h1>Friends</h1>
-    <p class="small">Your friend code. Give it to a friend; they add it here, and you add theirs.</p>
-    <div id="myCode" class="code" style="font-size:20px;letter-spacing:0.1em"></div>
-    <div class="row"><button id="cpCode">Copy my code</button><button id="newCode" class="tight" title="Replace your code. Friends on your list are carried over; the old code stops working for everyone else.">New code</button></div>
+    <p class="small" id="fCount" style="text-align:center !important"></p>
+    <div class="fh">You</div>
     <label class="opt"><span>Your name</span><input type="text" id="fName" maxlength="16" placeholder="shown to friends" style="flex:1.3"></label>
+    <div id="myCode" class="code" style="font-size:20px;letter-spacing:0.1em" title="Your friend code"></div>
+    <div class="row"><button id="cpCode">Copy code</button><button id="shCode" title="A link that opens the game with your code filled in, ready to add">Copy invite link</button><button id="newCode" class="tight" title="Replace your code. Friends on your list are carried over; the old code stops working for everyone else.">New code</button></div>
+    <div class="fh">Add a friend</div>
     <div class="row"><input type="text" id="fCode" maxlength="16" placeholder="A friend's code" spellcheck="false" autocomplete="off" style="flex:1.6;text-transform:uppercase;font:600 14px Consolas,monospace"><button id="fAdd" class="primary">Add</button></div>
     <p class="small" id="fMsg" style="color:var(--ink)"></p>
+    <div id="fReqBox" style="display:none"><div class="fh">Waiting for your answer</div><div id="fReqs" class="step"></div></div>
+    <div class="fh" id="fHead">Your list</div>
+    <input type="text" id="fFind" maxlength="16" placeholder="Find a friend" spellcheck="false" autocomplete="off" style="display:none;width:100%;box-sizing:border-box;margin-bottom:6px">
     <div id="fList" class="step"></div>
-    <div id="fBlocked" class="step"></div>
+    <div id="fHold" style="display:none">
     <div id="fTerms" class="step" style="display:none">
         <div class="row"><button data-set="netKind" data-v="rated">Rated</button><button data-set="netKind" data-v="custom">Custom</button></div>
         <div class="row k-rated"><button data-set="netTime" data-v="5+0">5 min</button><button data-set="netTime" data-v="10+0">10 min</button><button data-set="netTime" data-v="15+10">15 min + 10 s</button></div>
@@ -173,7 +235,9 @@
         <p class="small termsText"></p>
         <div class="row"><button id="fSend" class="primary">Send challenge</button><button id="fNo" class="tight">Cancel</button></div>
     </div>
-    <p class="small">A challenge reaches a friend only while they have the game open. You choose the terms each time you challenge. Share your code only with people you trust: anyone who has it can ask you to play.</p>
+    </div>
+    <details id="fBlockedBox" style="display:none;margin-top:8px"><summary id="fBlockedSum">Blocked</summary><div id="fBlocked" class="step" style="margin-top:6px"></div></details>
+    <p class="small">A challenge reaches a friend only while they have the game open. You choose the terms each time you challenge. Share your code or invite link only with people you trust: anyone who has it can ask you to play.</p>
     <div class="row"><button data-go="net">Play by invite code instead</button></div>
     <div class="row"><button id="fRefresh">Check who is on</button><button id="fClose" class="primary">Done</button></div>
   </div>
@@ -222,23 +286,12 @@
         <p class="small termsText"></p>
         <div class="row"><button id="mkShort" class="primary">Make invite code</button><button id="cpShort" class="tight">Copy</button></div>
         <div id="shortCode" class="code">····-····</div>
-        <details><summary>Without the invite service: swap long codes</summary><div class="step" style="margin-top:8px">
-          <div class="row"><button id="mkInvite">Make long invite</button><button id="cpInvite" class="tight">Copy</button></div>
-          <textarea id="inviteOut" readonly placeholder="Your long invite appears here"></textarea>
-          <textarea id="replyIn" placeholder="Paste your friend's reply code here" spellcheck="false"></textarea>
-          <div class="row"><button id="connect">Connect</button></div>
-        </div></details>
       </div>
       <div id="tabJoin" class="step" style="margin-top:10px;display:none">
         <div class="row"><input type="text" id="codeIn" maxlength="12" placeholder="XXXX-XXXX" spellcheck="false" autocomplete="off" style="flex:1.4;text-align:center;letter-spacing:0.15em;text-transform:uppercase;font:600 18px Consolas,monospace"><button id="joinShort" class="primary">Join</button></div>
-        <details><summary>I was sent a long invite</summary><div class="step" style="margin-top:8px">
-          <textarea id="inviteIn" placeholder="Paste the long invite your friend sent you" spellcheck="false"></textarea>
-          <div class="row"><button id="mkReply">Make reply code</button><button id="cpReply" class="tight">Copy</button></div>
-          <textarea id="replyOut" readonly placeholder="Your reply code appears here"></textarea>
-        </div></details>
       </div>
       <p class="small" id="netMsg" style="margin-top:8px;color:var(--ink)">Your friend needs the game open too. Codes are single use.</p>
-      <p class="small">Moves travel directly between you and your friend, encrypted. The invite service only helps you find each other and cannot read what passes through it. Your friend will be able to see your IP address, as with any direct connection, so invite people you trust.</p>
+      <p class="small">Your game passes through the game's own service, encrypted between you and your friend: the service cannot read or change a move, and your friend never sees your IP address. Compare the safety code shown beside the board if you want to be sure nobody is in between.</p>
     </div>
     <div id="secSettings" class="step">
     <h2>Play <button class="reset" data-reset="play" title="Put this part back as it came">Reset</button></h2>
@@ -264,6 +317,12 @@
     <label class="opt"><span>Music</span><input type="range" id="music" min="0" max="1" step="0.05"></label>
     <label class="opt"><span>Brazier crackle</span><input type="range" id="amb" min="0" max="1" step="0.05"></label>
     <label class="opt"><span>Silent when the game is not in front</span><input type="checkbox" id="focusMute"></label>
+    <h2>Cloud save</h2>
+    <p class="small" id="cloudText"></p>
+    <div class="row"><button id="cloudToggle"></button><button id="cloudSend">Move to another device</button></div>
+    <div id="cloudCodeBox" style="display:none"><div id="cloudCode" class="code" style="font-size:17px;letter-spacing:0.08em"></div><p class="small">Open the game on your other device, go to Settings, and type this code under Cloud save. It works once, for ten minutes. Anyone who has it becomes you, so do not share it.</p></div>
+    <div class="row"><input type="text" id="cloudIn" maxlength="24" placeholder="Code from your other device" spellcheck="false" autocomplete="off" style="flex:1.6;text-transform:uppercase"><button id="cloudTake" class="tight">Use code</button></div>
+    <p class="small" id="cloudMsg" style="color:var(--ink)"></p>
     </div>
     <div class="row" style="margin-top:6px"><button id="back">Back</button><button id="leave">Leave online game</button><button id="start" class="primary">Start game</button></div>
   </div>
@@ -281,10 +340,21 @@
   <div class="card">
     <h1>Piece looks</h1>
     <p class="small" style="text-align:center !important">Pick a whole army by its name, or any piece on its own. Every look takes pieces in its own way. Only what you see changes, never the rules.</p>
+    <p class="small" id="lookNet" style="text-align:center !important;color:var(--gold)"></p>
     <div class="row" id="lookSide"><button data-side="w">Ivory</button><button data-side="b">Obsidian</button><button data-side="wb">Both sides</button></div>
     <div id="lookGrid"></div>
     <div class="row"><button data-preset="versus"><b>Legion against Horde</b><span>Ivory knights, Obsidian fiends</span></button><button data-preset="mix"><b>Surprise me</b><span>A different mix every time</span></button></div>
     <div class="row"><button id="looksClose" class="primary">Done</button></div>
+  </div>
+</div>
+<div class="veil" id="feats">
+  <div class="card">
+    <h1>Achievements</h1>
+    <p id="featCount"></p>
+    <div class="bar"><i id="featBar"></i></div>
+    <p class="small" style="text-align:center !important">Earned against the computer with no move taken back, or against a friend online. They are kept on this device.</p>
+    <div id="featGrid"></div>
+    <div class="row"><button id="featsClose" class="primary">Done</button></div>
   </div>
 </div>
 <div class="veil" id="hist">
@@ -295,6 +365,6 @@
     <div class="row"><button id="histClose">Close</button></div>
   </div>
 </div>
-<script src="game.js?v=202612141717"></script>
+<script src="game.js?v=202612150823"></script>
 </body>
 </html>
